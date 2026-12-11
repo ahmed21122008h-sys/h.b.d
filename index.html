@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You - كل اللي بينا هنا</title>
+    <!-- خطوط عربية وإنجليزية رومانسية من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(180deg, #fff5f7 0%, #ffe3e8 100%);
+            --pink-primary: #d94a64;
+            --pink-dark: #b8324a;
+            --envelope-body: #e56b81;
+            --envelope-flap: #d45269;
+            --envelope-shadow: rgba(217, 74, 100, 0.25);
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --text-main: #4a252c;
+            --text-muted: #8c5a63;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .en-font {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+        }
+
+        /* قلوب عائمة في الخلفية */
+        .floating-hearts {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .heart-particle {
+            position: absolute;
+            bottom: -20px;
+            color: rgba(217, 74, 100, 0.2);
+            animation: floatUp linear infinite;
+            user-select: none;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            20% { opacity: 0.6; }
+            80% { opacity: 0.4; }
+            100% { transform: translateY(-105vh) scale(1.2); opacity: 0; }
+        }
+
+        /* =========================================
+           شاشة البداية والظرف (Envelope Screen)
+        ========================================= */
+        #envelope-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-gradient);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+            padding: 20px;
+        }
+
+        #envelope-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .intro-title {
+            text-align: center;
+            margin-bottom: 35px;
+            transition: opacity 0.4s ease;
+        }
+
+        .intro-title h1 {
+            font-size: 2.8rem;
+            color: var(--text-main);
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .intro-title p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        /* تصميم الظرف */
+        .envelope-wrapper {
+            position: relative;
+            width: 320px;
+            height: 210px;
+            cursor: pointer;
+            perspective: 1000px;
+        }
+
+        .envelope {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: var(--envelope-body);
+            border-radius: 12px;
+            box-shadow: 0 20px 40px var(--envelope-shadow);
+            transition: transform 0.3s ease;
+        }
+
+        .envelope-wrapper:hover .envelope {
+            transform: translateY(-5px);
+        }
+
+        /* الورقة الداخلية */
+        .letter-preview {
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            right: 15px;
+            height: 180px;
+            background: #fff;
+            border-radius: 8px;
+            z-index: 2;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .letter-preview::after {
+            content: "❤️";
+            color: var(--pink-primary);
+            font-size: 1.5rem;
+        }
+
+        /* مثلثات الظرف الأمامية */
+        .envelope-front {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            overflow: hidden;
+            border-radius: 12px;
+        }
+
+        .envelope-front::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            border-left: 160px solid #ee7b90;
+            border-right: 160px solid #ea7288;
+            border-top: 105px solid transparent;
+            border-bottom: 105px solid #e06077;
+        }
+
+        /* غطاء الظرف العلوي */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 160px solid transparent;
+            border-right: 160px solid transparent;
+            border-top: 120px solid var(--envelope-flap);
+            transform-origin: top;
+            transition: transform 0.6s ease, z-index 0.2s ease;
+            z-index: 4;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        /* ختم الشمع */
+        .wax-seal {
+            position: absolute;
+            top: 95px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 54px;
+            height: 54px;
+            background: radial-gradient(circle at 30% 30%, #f0657e, #b82942);
+            border-radius: 50%;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(138, 20, 41, 0.4), inset 0 2px 4px rgba(255,255,255,0.4);
+            border: 2px solid #c93852;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .wax-seal svg {
+            width: 26px;
+            height: 26px;
+            fill: none;
+            stroke: #ffd6de;
+            stroke-width: 2;
+        }
+
+        .tap-hint {
+            margin-top: 25px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* حالة فتح الظرف */
+        .envelope-wrapper.open .wax-seal {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.5);
+        }
+
+        .envelope-wrapper.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        .envelope-wrapper.open .letter-preview {
+            transform: translateY(-110px);
+        }
+
+        /* =========================================
+           المحتوى الرئيسي (Main Content)
+        ========================================= */
+        #main-content {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 30px 20px 60px;
+            position: relative;
+            z-index: 10;
+            display: none;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        #main-content.visible {
+            display: block;
+            opacity: 1;
+        }
+
+        /* بطاقة الرسالة */
+        .message-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 35px 25px;
+            box-shadow: 0 15px 35px rgba(217, 74, 100, 0.12);
+            text-align: center;
+            margin-bottom: 45px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .message-card h2 {
+            font-size: 2.2rem;
+            color: var(--pink-primary);
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .message-card p {
+            font-size: 1.05rem;
+            line-height: 1.9;
+            color: var(--text-main);
+        }
+
+        /* قسم الصور */
+        .section-title {
+            text-align: center;
+            font-size: 1.8rem;
+            color: var(--pink-primary);
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+
+        .photo-stack-container {
+            position: relative;
+            width: 280px;
+            height: 360px;
+            margin: 0 auto 15px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .photo-card {
+            position: absolute;
+            inset: 0;
+            background: #fff;
+            padding: 10px 10px 35px;
+            border-radius: 18px;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.12);
+            transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.4s ease;
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+            pointer-events: none;
+        }
+
+        .photo-hint {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 50px;
+        }
+
+        /* قسم العداد (بدايتنا) */
+        .counter-section {
+            text-align: center;
+            margin-bottom: 55px;
+        }
+
+        .mini-seal {
+            width: 44px;
+            height: 44px;
+            background: radial-gradient(circle at 30% 30%, #f0657e, #b82942);
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(184, 41, 66, 0.3);
+        }
+
+        .mini-seal svg {
+            width: 20px;
+            height: 20px;
+            stroke: #ffd6de;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        .counter-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+            direction: ltr; /* للأرقام من اليسار لليمين */
+        }
+
+        .time-box {
+            background: #fff;
+            padding: 15px 5px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(217, 74, 100, 0.1);
+            border: 1px solid #ffe4e9;
+        }
+
+        .time-box span {
+            display: block;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--pink-primary);
+        }
+
+        .time-box small {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .start-date-label {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .counter-sub {
+            font-size: 1rem;
+            color: var(--pink-dark);
+            font-weight: 600;
+        }
+
+        /* الخط الزمني للذكريات (Timeline) */
+        .timeline {
+            position: relative;
+            padding-right: 35px;
+            margin-bottom: 50px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            bottom: 15px;
+            right: 15px;
+            width: 2px;
+            background: linear-gradient(180deg, var(--pink-primary), #f7b2bf);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 22px;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            right: -34px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle at 30% 30%, #f0657e, #b82942);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 8px rgba(184, 41, 66, 0.3);
+            z-index: 2;
+        }
+
+        .timeline-dot svg {
+            width: 14px;
+            height: 14px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        .timeline-card {
+            background: #fff;
+            padding: 16px 20px;
+            border-radius: 16px;
+            box-shadow: 0 6px 18px rgba(217, 74, 100, 0.08);
+            border: 1px solid #ffe8ec;
+        }
+
+        .timeline-card h4 {
+            font-size: 1.05rem;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .timeline-card span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+        }
+
+        /* الخاتمة */
+        .footer-love {
+            text-align: center;
+            padding-top: 10px;
+        }
+
+        .footer-love h3 {
+            font-size: 1.8rem;
+            color: var(--pink-primary);
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- قلوب الخلفية -->
+    <div class="floating-hearts" id="hearts-container"></div>
+
+    <!-- =========================================
+        1. شاشة الظرف ( البداية )
+    ========================================= -->
+    <section id="envelope-screen">
+        <div class="intro-title">
+            <h1 class="en-font">for sonty</h1>
+            <p></p>
+        </div>
+
+        <div class="envelope-wrapper" id="envelope-btn" onclick="openEnvelope()">
+            <div class="envelope">
+                <div class="letter-preview"></div>
+                <div class="envelope-flap"></div>
+                <div class="envelope-front"></div>
+                <div class="wax-seal">
+                    <!-- أيقونة قلب داخل الختم -->
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <p class="tap-hint">اضغطي على الظرف  💌</p>
+    </section>
+
+    <!-- =========================================
+        2. المحتوى الرئيسي للموقع
+    ========================================= -->
+    <main id="main-content">
+        
+        <!-- بطاقة الرسالة -->
+        <div class="message-card">
+            <h2 class="en-font">my fav </h2>
+            <p>
+                احلي واجمل بنوته في الدنيا كل سنه وانتي طيبه ينورعيني ويارب سنينك اللي جايه كلها تكوني مبسوطه ونفضل سوا كده كده يعني ولحد ميجي اليوم اللي ابقي اخرجك يوم عيدميلادك واجيبلك كاندي انا بحبك اوي اوي بجد وانتي تستالهلي كل حبي ليكي ده عمتا ودايما هتفضلي حبيبتي وبنوتي ودايما هكون بحب الكلام معاكي تعرفي اصلا ان انا كل مره بكون متضايق انتي بتخليني احسن ربنا يخليكي ليا يسونتي يارب ونفضل سوا كده لحد منتخطب بق لاف يو سونتي تعرفي اني عمري منسيت اي حاجه حلوه بينا ودايما في حاجات حلوه بتحصل بينا اصلا فاكر كل مره شوفتك فيها بجد ومش بكدب عشان الوقت ده مستحيل اعرف انساه عشان بشوف عيونك الحلوه اوي دي عارفه انا دايما هكون معاكي وجمبك ودايما انا فخور بيكي عشان انتي اشطر واحسن بنوته في الدنيا بجد ويارب بنتنا تكون شطوره وحلوه زيك كده مع انك هتطرديني انا وهي بس عادي بق نسيت اقولك انك احلي صدفه حصلتلي في الدنيا دي وبجد انتي بقيتي السبب الوحيد في فرحتي مش عارف اقولك ايه والله بس انتي حد حلو اوي عمتا وانا طبعا جوايا كلام كتير جدا غير اللي كاتبو ده بس مش عارف اوصف بس ربنا يخليكي ليا يسونتي وبحبك اويييي
+            </p>
+        </div>
+
+        <!-- ألبوم الصور التفاعلي -->
+        <h3 class="section-title">صور تحفه زيك وايام حلوه واحنا سوا 😍</h3>
+        <div class="photo-stack-container" id="photo-stack" onclick="nextPhoto()">
+            <!-- استبدل الروابط التالية بصوركم الخاصة -->
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.40 PM.jpeg" alt="صورة 1">
+            </div>
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.41 PM (1).jpeg" alt="صورة 2">
+            </div>
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.41 PM (2).jpeg" alt="صورة 3">
+            </div>
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.41 PM (3).jpeg" alt="صورة 4">
+            </div>
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.41 PM.jpeg" alt="صورة 4">
+            </div>
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.42 PM (1).jpeg" alt="صورة 4">
+            </div>
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.42 PM (2).jpeg" alt="صورة 4">
+            </div>
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.42 PM (3).jpeg" alt="صورة 4">
+            </div>
+            <div class="photo-card">
+                <img src="img/WhatsApp Image 2026-12-04 at 10.00.42 PM.jpeg" alt="صورة 4">
+            </div>
+        </div>
+        <p class="photo-hint">اضغطي على الصورة  ✨</p>
+
+        <!-- عداد الوقت (بدايتنا) -->
+        <div class="counter-section">
+            <div class="mini-seal">
+                <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </div>
+            <h3 class="section-title" style="margin-bottom: 10px;">بدايتنا</h3>
+
+            <div class="counter-grid">
+                <div class="time-box">
+                    <span id="days">0</span>
+                    <small>DAYS</small>
+                </div>
+                <div class="time-box">
+                    <span id="hours">0</span>
+                    <small>HOURS</small>
+                </div>
+                <div class="time-box">
+                    <span id="mins">0</span>
+                    <small>MINS</small>
+                </div>
+                <div class="time-box">
+                    <span id="secs">0</span>
+                    <small>SECS</small>
+                </div>
+            </div>
+
+            <p class="start-date-label en-font">since 10-1-2025</p>
+            <p class="counter-sub">وكل ثانية بتعدي بنبسط أكتر إننا سوا</p>
+        </div>
+
+        <!-- الخط الزمني للذكريات -->
+        <div class="timeline">
+
+
+            <div class="timeline-item">
+                <div class="timeline-dot">
+                    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                </div>
+                <div class="timeline-card">
+                    <h4>يوم ما قولتلك بحبك</h4>
+                    <span>— 11/1/2025</span>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot">
+                    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                </div>
+                <div class="timeline-card">
+                    <h4>يوم عمري ماقدر انساه</h4>
+                    <span>— 10/1/2025</span>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot">
+                    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                </div>
+                <div class="timeline-card">
+                    <h4>احلي يوم كان في حياتي</h4>
+                    <span>— 8/8/2026</span>
+                </div>
+            </div>
+
+            <div class="timeline-item">
+                <div class="timeline-dot">
+                    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                </div>
+                <div class="timeline-card">
+                    <h4 class="en-font">i love youuu</h4>
+                    <span>— Forever & Always</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- الخاتمة -->
+        <div class="footer-love">
+            <div class="mini-seal">
+                <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </div>
+            <h3>بحبك ديماً ❤️</h3>
+        </div>
+
+    </main>
+
+    <!-- =========================================
+        3. أكواد التفاعل (JavaScript)
+    ========================================= -->
+    <script>
+        // 1. توليد القلوب العائمة في الخلفية
+        function createHearts() {
+            const container = document.getElementById('hearts-container');
+            const heartCount = 18;
+            for (let i = 0; i < heartCount; i++) {
+                const heart = document.createElement('div');
+                heart.classList.add('heart-particle');
+                heart.innerHTML = '❤️';
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.fontSize = (Math.random() * 16 + 10) + 'px';
+                heart.style.animationDuration = (Math.random() * 8 + 7) + 's';
+                heart.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(heart);
+            }
+        }
+        createHearts();
+
+        // 2. حركة فتح الظرف والانتقال للمحتوى
+        function openEnvelope() {
+            const wrapper = document.getElementById('envelope-btn');
+            const screen = document.getElementById('envelope-screen');
+            const mainContent = document.getElementById('main-content');
+
+            wrapper.classList.add('open');
+
+            setTimeout(() => {
+                screen.classList.add('hidden');
+                mainContent.style.display = 'block';
+                setTimeout(() => {
+                    mainContent.classList.add('visible');
+                }, 50);
+            }, 1100);
+        }
+
+        // 3. تقليب كروت الصور (Photo Stack)
+        const cards = Array.from(document.querySelectorAll('.photo-card'));
+        
+        function arrangeCards() {
+            cards.forEach((card, index) => {
+                card.style.zIndex = cards.length - index;
+                if (index === 0) {
+                    card.style.transform = 'rotate(0deg) scale(1)';
+                } else if (index === 1) {
+                    card.style.transform = 'rotate(-4deg) scale(0.96)';
+                } else if (index === 2) {
+                    card.style.transform = 'rotate(4deg) scale(0.92)';
+                } else {
+                    card.style.transform = 'rotate(-2deg) scale(0.88)';
+                }
+            });
+        }
+        arrangeCards();
+
+        function nextPhoto() {
+            const topCard = cards[0];
+            // تحريك الصورة العلوية لليمين وكأنها تُسحب
+            topCard.style.transform = 'translateX(120%) rotate(15deg)';
+            topCard.style.opacity = '0';
+
+            setTimeout(() => {
+                // نقل الصورة لنهاية المصفوفة وإعادتها للخلف
+                cards.push(cards.shift());
+                topCard.style.opacity = '1';
+                arrangeCards();
+            }, 350);
+        }
+
+        // 4. عداد الوقت المباشر (عدّل التاريخ هنا لتاريخكم)
+        const startDate = new Date("2025-01-10T00:00:00").getTime();
+
+        function updateCounter() {
+            const now = new Date().getTime();
+            const diff = now - startDate;
+
+            if (diff > 0) {
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+                document.getElementById('days').innerText = days;
+                document.getElementById('hours').innerText = hours;
+                document.getElementById('mins').innerText = mins;
+                document.getElementById('secs').innerText = secs;
+            }
+        }
+        setInterval(updateCounter, 1000);
+        updateCounter();
+    </script>
+</body>
+</html
